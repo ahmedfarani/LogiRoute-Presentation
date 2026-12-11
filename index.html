@@ -1452,6 +1452,21 @@
           ><button class="go" data-opt="0">0 Exit</button>
         </div>
       </section>
+      <section class="scene" id="mentorScene">
+        <div class="seg" id="mentorTabs"></div>
+        <div class="qwrap">
+          <div class="glass code">
+            <div class="hd"><i></i><i></i><i></i><span id="mentorFile"></span></div>
+            <div class="cb" id="mentorCode" style="min-height:0;max-height:40vh;overflow:auto"></div>
+          </div>
+        </div>
+        <div class="row" id="mentorChips" style="flex-wrap:wrap"></div>
+        <div class="row">
+          <button class="go hot" id="mentorRun" type="button">Simulate Check</button>
+          <button class="go" id="mentorReset" type="button">Reset</button>
+        </div>
+        <div id="mentorStatus" aria-live="polite" style="text-align:center;color:var(--mu);min-height:24px;font-size:14px;margin-top: 16px;"></div>
+      </section>
     </main>
     <div id="cap"></div>
     <div id="dots">
@@ -1467,6 +1482,7 @@
         { name: "Tariq", role: "Quality" },
         { name: "Ibrahim", role: "Algorithms" },
         { name: "Ahmed", role: "Live" },
+        { name: "Mona", role: "Static Analysis" },
       ];
       const $ = (s, r = document) => r.querySelector(s),
         $$ = (s, r = document) => [...r.querySelectorAll(s)],
@@ -1742,7 +1758,7 @@
           .join("");
       }
       $$(".slab").forEach((s) => (s.onclick = () => lay(s.dataset.l)));
-      const KR = ["Layers", "Use Case", "Validator", "invoke", "DTO"];
+      const KR = ["UI", "Domain", "Data", "DI"];
       $("#pipe").innerHTML += KR.map(
         (label) =>
           `<div class="nd"><svg viewBox="0 0 26 26"><path d="M5 13L11 19L21 7"/></svg><small>${label}</small></div>`,
@@ -2116,6 +2132,55 @@
       );
 
       /* live */
+      /* mentor: static analysis */
+      const MENTOR = [
+        {
+          file: ".github/workflows/verify.yml — workflow overview",
+          lines: ["on: push / pull_request (main, develop)", "jobs:", "  build:", "    run: ./gradlew build", "  detekt:", "    run: ./gradlew detekt"],
+          chips: ["Source code", "Konsist: architecture", "Detekt: code quality", "CI verification"],
+          result: "Build & tests + Detekt — two CI jobs",
+        },
+        {
+          file: "CleanArchitectureTest.kt — selected rule",
+          lines: ["Konsist.scopeFromProduction()", "    .assertArchitecture {", '        val domain = Layer("Domain", "domain..")', '        val data = Layer("Data", "data..")', "        domain.doesNotDependOn(data)", "    }"],
+          chips: ["Layer dependencies", "Allowed imports", "UseCase names", "Validator names", "operator invoke", "Serializable DTOs"],
+          result: "6 architecture rules — evaluated by Gradle tests",
+        },
+        {
+          file: "config/detekt/detekt.yml — selected rules",
+          lines: ["complexity:", "  LongMethod:", "    active: true", "    threshold: 60", "  CyclomaticComplexMethod:", "    active: true", "    threshold: 15", "  NestedBlockDepth:", "    active: true", "    threshold: 4"],
+          chips: ["Detekt 1.23.5", "Complexity", "Maintainability", "./gradlew detekt"],
+          result: "Detekt analyzes Kotlin source and reports rule violations",
+        },
+      ];
+      let mentorIndex = 0, mentorRunId = 0;
+      function drawMentor(i) {
+        mentorIndex = i;
+        mentorRunId++;
+        const m = MENTOR[i];
+        $("#mentorFile").textContent = m.file;
+        $("#mentorCode").innerHTML = m.lines.map((line, n) =>
+          `<div class="cl" style="--d:${n * .04}s"><em>${n + 1}</em><span>${hlk(line)}</span></div>`
+        ).join("");
+        $("#mentorChips").innerHTML = m.chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("");
+        $("#mentorStatus").textContent = "";
+        $("#mentorRun").disabled = false;
+      }
+      seg($("#mentorTabs"), ["Static Analysis", "Konsist", "Detekt"], drawMentor);
+      $("#mentorReset").onclick = () => drawMentor(mentorIndex);
+      $("#mentorRun").onclick = async () => {
+        const id = ++mentorRunId, m = MENTOR[mentorIndex];
+        $("#mentorRun").disabled = true;
+        $("#mentorStatus").textContent = "Analyzing source code...";
+        for (const line of $$("#mentorCode .cl")) {
+          await sleep(110);
+          if (id !== mentorRunId) return;
+          line.classList.add("good");
+        }
+        $("#mentorStatus").textContent = "Demo: " + m.result;
+        $("#mentorRun").disabled = false;
+      };
+
       const OUT = {
         1: [
           ["h", "route"],
